@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { outlinePath, ringsPath, useOutlines } from "@/lib/outlines";
 import { shapeExtent, type LatLon, type NotamShape } from "@/lib/ofp/notamGeo";
 import { useAirportCoord } from "@/lib/ofp/era";
@@ -36,8 +36,11 @@ export function NotamMap({
   airport: given,
   planned,
   active,
+  focus,
   onActive,
   onPick,
+  detail,
+  domId,
 }: {
   items: MapItem[];
   label: string;
@@ -47,9 +50,16 @@ export function NotamMap({
   airport: { icao: string; at: LatLon } | null;
   /** The planned take-off or landing runway here, e.g. "27R"; its climb-out or approach side is marked. */
   planned?: { rwy: string; dep: boolean }[];
+  /** The NOTAM lit (pointed at or picked): the others are dimmed, the runways aren't. */
   active: string | null;
+  /** The NOTAM picked: brought into view when it changes. */
+  focus: string | null;
   onActive: (key: string | null) => void;
-  onPick: (key: string) => void;
+  /** A shape clicked (or the empty map, with null). */
+  onPick: (key: string | null) => void;
+  /** The picked NOTAM's details, shown under the map. */
+  detail: ReactNode;
+  domId?: string;
 }) {
   const outlines = useOutlines();
   const runways = useRunways(icao);
@@ -72,6 +82,7 @@ export function NotamMap({
   const [zoom, setZoom] = useState(1);
   const [centre, setCentre] = useState<LatLon | null>(null);
   const drag = useRef<{ x: number; y: number; c: LatLon; moved: boolean } | null>(null);
+  const moved = useRef(false);
   // The drawing is as wide as its frame (at a height of 300–460 px), so the whole frame is map.
   const [frameW, setFrameW] = useState<number | null>(null);
   const ro = useRef<ResizeObserver | null>(null);
@@ -124,6 +135,24 @@ export function NotamMap({
   }
 
   const { la0, la1, lo0, lo1, k } = box;
+  const s0 = Math.min((W * 0.88) / ((lo1 - lo0) * k), (H * 0.84) / (la1 - la0));
+
+  // A NOTAM picked from its card is brought into view: the whole frame if it was left out as
+  // far away, else the view moves to it when it's off the edge (at the same zoom).
+  const [seen, setSeen] = useState<string | null>(null);
+  if (focus !== seen) {
+    setSeen(focus);
+    const it = focus ? items.find((x) => x.key === focus) : null;
+    if (it && far.some((f) => f.it === it)) setAll(true);
+    else if (it && zoom > 1) {
+      const e = it.shapes.flatMap(shapeExtent);
+      const [c0, c1] = centre ?? [(la0 + la1) / 2, (lo0 + lo1) / 2];
+      const sz = s0 * zoom;
+      const inView = e.some((p) => Math.abs((p[1] - c1) * k * sz) < W / 2 - 20 && Math.abs((p[0] - c0) * sz) < H / 2 - 20);
+      if (!inView) setCentre([e.reduce((a, p) => a + p[0], 0) / e.length, e.reduce((a, p) => a + p[1], 0) / e.length]);
+    }
+  }
+
   const s = Math.min((W * 0.88) / ((lo1 - lo0) * k), (H * 0.84) / (la1 - la0)) * zoom;
   const [cLat, cLon] = centre ?? [(la0 + la1) / 2, (lo0 + lo1) / 2];
   const px = (lon: number) => W / 2 + (lon - cLon) * k * s;
@@ -207,6 +236,8 @@ export function NotamMap({
       <g key={i} className="nt-rwy">
         {ends.map((e) => {
           const plan = flown(e);
+          // its label part-way out, but on screen when zoomed in
+          const lab = Math.min(out * 0.55, W * 0.22);
           const ticks = nmPx >= 5 ? Array.from({ length: CL_NM }, (_, j) => j + 1) : [];
           return (
             <g key={e.id} className={cx("nt-cl", plan && "plan")}>
@@ -217,7 +248,7 @@ export function NotamMap({
                 return <line key={m} className="nt-tick" x1={f(cx0 - nx * t)} y1={f(cy0 - ny * t)} x2={f(cx0 + nx * t)} y2={f(cy0 + ny * t)} />;
               })}
               {plan && (
-                <text className="nt-rwy-id plan" x={f(e.x + e.dx * (out * 0.55) + nx * 14)} y={f(e.y + e.dy * (out * 0.55) + ny * 14 + 4)} textAnchor="middle">
+                <text className="nt-rwy-id plan" x={f(e.x + e.dx * lab + nx * 14)} y={f(e.y + e.dy * lab + ny * 14 + 4)} textAnchor="middle">
                   {plan.dep ? `Climb-out ${plan.rwy}` : `Approach ${plan.rwy}`}
                 </text>
               )}
@@ -251,10 +282,84 @@ export function NotamMap({
   const fieldPx = rwys.length ? Math.max(...rwys.map((r) => Math.hypot(...([0, 1] as const).map((j) => xy(r.ends[0])[j] - xy(r.ends[1])[j])))) : 0;
   const fieldTop = rwys.length ? Math.min(...rwys.flatMap((r) => r.ends.map((p) => xy(p)[1]))) : 0;
 
+  // One NOTAM's shapes. The lit one is drawn again on top (`top`, not interactive): moving its own
+  // group to the end instead would move it under the pointer mid-click and lose the click.
+  const drawItem = (it: MapItem, top: boolean) => {
+    const on = it.key === active;
+    return (
+      <g
+        key={top ? "top" : it.key}
+        className={cx("nt-shape", it.sev, on && "on", active && !on && "dim", top && "nt-top")}
+        aria-hidden={top || undefined}
+        data-tip={it.text.length > 220 ? `${it.text.slice(0, 220)}…` : it.text}
+        data-tip-title={it.id}
+        onPointerEnter={() => onActive(it.key)}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!moved.current) onPick(it.key);
+        }}
+      >
+        {it.shapes.map((sh, i) => {
+          switch (sh.kind) {
+            case "polygon":
+              return <path key={i} className="nt-area" d={poly(sh.pts, true)} />;
+            case "line":
+              return (
+                <g key={i}>
+                  {sh.width ? <path className="nt-corridor" d={poly(sh.pts, false)} style={{ strokeWidth: Math.max(4, sh.width * 2 * nmPx) }} /> : null}
+                  <path className="nt-line" d={poly(sh.pts, false)} />
+                </g>
+              );
+            case "circle": {
+              const [x, y] = xy(sh.at);
+              return (
+                <g key={i}>
+                  <ellipse className="nt-area" cx={x} cy={y} rx={Math.max(3, sh.r * nmPx)} ry={Math.max(3, sh.r * nmPx)} />
+                  <circle className="nt-dot" cx={x} cy={y} r={2.5} />
+                </g>
+              );
+            }
+            case "point": {
+              const [x, y] = xy(sh.at);
+              return <path key={i} className="nt-obst" d={`M${x} ${y - 7} L${x + 6} ${y + 4} L${x - 6} ${y + 4} Z`} />;
+            }
+            case "arrow": {
+              const [x0, y0] = xy(sh.from);
+              const [x1, y1] = xy(sh.to);
+              // stop short of the position so the head doesn't cover its mark
+              const l = Math.hypot(x1 - x0, y1 - y0) || 1;
+              const back = Math.min(8, l / 3);
+              // the reference is the airport's mark when that's where the position came from
+              const isApt = !!airport && Math.hypot(x0 - xy(airport.at)[0], y0 - xy(airport.at)[1]) < 2;
+              return (
+                <g key={i}>
+                  {!isApt && <circle className="nt-ref" cx={x0} cy={y0} r={3.5} />}
+                  <line
+                    className="nt-vec"
+                    x1={x0}
+                    y1={y0}
+                    x2={x1 - ((x1 - x0) / l) * back}
+                    y2={y1 - ((y1 - y0) / l) * back}
+                    markerEnd={`url(#nt-arrow-${on ? "on" : it.sev || "info"})`}
+                  />
+                  {!isApt && (
+                    <text className="nt-ref-label" x={x0 + 6} y={y0 - 6}>
+                      {sh.ref}
+                    </text>
+                  )}
+                </g>
+              );
+            }
+          }
+        })}
+      </g>
+    );
+  };
+
   const ordered = [...items].sort((a, b) => Number(a.key === active) - Number(b.key === active));
 
   return (
-    <div className={cx("map-wrap nt-map", zoom > 1 && "zoomed")}>
+    <div id={domId} className={cx("map-wrap nt-map", zoom > 1 && "zoomed")}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -264,9 +369,9 @@ export function NotamMap({
         aria-label={`Map of the NOTAMs for ${label} that give a position: ${items.length} item${items.length === 1 ? "" : "s"}.${rwys.length ? ` Runways ${rwys.map((r) => r.ids.join("/")).join(", ")}, with extended centrelines to ${CL_NM} NM.` : ""} Use the buttons to zoom; drag to move when zoomed in.`}
         onDoubleClick={() => zoomBy(1.8)}
         onPointerDown={(e) => {
+          moved.current = false;
           if (zoom <= 1 || e.button !== 0) return;
           drag.current = { x: e.clientX, y: e.clientY, c: [cLat, cLon], moved: false };
-          e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
           const d = drag.current;
@@ -275,12 +380,19 @@ export function NotamMap({
           const f = W / r.width;
           const dx = (e.clientX - d.x) * f;
           const dy = (e.clientY - d.y) * f;
-          if (Math.hypot(dx, dy) > 3) d.moved = true;
+          if (!d.moved && Math.hypot(dx, dy) > 3) {
+            // a drag, not a click: hold the pointer from here (capturing at once would take clicks from the shapes)
+            d.moved = moved.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+          if (!d.moved) return;
           setCentre([d.c[0] + dy / s, d.c[1] - dx / (k * s)]);
         }}
         onPointerUp={() => {
           drag.current = null;
         }}
+        // a click (not the end of a drag) on the empty map lets the picked NOTAM go
+        onClick={() => !moved.current && onPick(null)}
         onPointerLeave={() => onActive(null)}
       >
         <defs>
@@ -314,73 +426,13 @@ export function NotamMap({
         {coast && <path d={coast} fill="none" stroke="var(--map-coast)" strokeWidth={1} />}
         {rwys.map(sketch)}
 
-        {ordered.map((it) => {
-          const on = it.key === active;
-          return (
-            <g
-              key={it.key}
-              className={cx("nt-shape", it.sev, on && "on", active && !on && "dim")}
-              data-tip={it.text.length > 220 ? `${it.text.slice(0, 220)}…` : it.text}
-              data-tip-title={it.id}
-              onPointerEnter={() => onActive(it.key)}
-              onClick={() => !drag.current?.moved && onPick(it.key)}
-            >
-              {it.shapes.map((sh, i) => {
-                switch (sh.kind) {
-                  case "polygon":
-                    return <path key={i} className="nt-area" d={poly(sh.pts, true)} />;
-                  case "line":
-                    return (
-                      <g key={i}>
-                        {sh.width ? <path className="nt-corridor" d={poly(sh.pts, false)} style={{ strokeWidth: Math.max(4, sh.width * 2 * nmPx) }} /> : null}
-                        <path className="nt-line" d={poly(sh.pts, false)} />
-                      </g>
-                    );
-                  case "circle": {
-                    const [x, y] = xy(sh.at);
-                    return (
-                      <g key={i}>
-                        <ellipse className="nt-area" cx={x} cy={y} rx={Math.max(3, sh.r * nmPx)} ry={Math.max(3, sh.r * nmPx)} />
-                        <circle className="nt-dot" cx={x} cy={y} r={2.5} />
-                      </g>
-                    );
-                  }
-                  case "point": {
-                    const [x, y] = xy(sh.at);
-                    return <path key={i} className="nt-obst" d={`M${x} ${y - 7} L${x + 6} ${y + 4} L${x - 6} ${y + 4} Z`} />;
-                  }
-                  case "arrow": {
-                    const [x0, y0] = xy(sh.from);
-                    const [x1, y1] = xy(sh.to);
-                    // stop short of the position so the head doesn't cover its mark
-                    const l = Math.hypot(x1 - x0, y1 - y0) || 1;
-                    const back = Math.min(8, l / 3);
-                    // the reference is the airport's mark when that's where the position came from
-                    const isApt = !!airport && Math.hypot(x0 - xy(airport.at)[0], y0 - xy(airport.at)[1]) < 2;
-                    return (
-                      <g key={i}>
-                        {!isApt && <circle className="nt-ref" cx={x0} cy={y0} r={3.5} />}
-                        <line
-                          className="nt-vec"
-                          x1={x0}
-                          y1={y0}
-                          x2={x1 - ((x1 - x0) / l) * back}
-                          y2={y1 - ((y1 - y0) / l) * back}
-                          markerEnd={`url(#nt-arrow-${on ? "on" : it.sev || "info"})`}
-                        />
-                        {!isApt && (
-                          <text className="nt-ref-label" x={x0 + 6} y={y0 - 6}>
-                            {sh.ref}
-                          </text>
-                        )}
-                      </g>
-                    );
-                  }
-                }
-              })}
-            </g>
-          );
-        })}
+        {items.map((it) => drawItem(it, false))}
+        {active &&
+          items.some((it) => it.key === active) &&
+          drawItem(
+            items.find((it) => it.key === active)!,
+            true,
+          )}
 
         {airport && fieldPx >= 24 ? (
           <g className="nt-apt">
@@ -430,6 +482,11 @@ export function NotamMap({
           ⤢
         </button>
       </div>
+      {detail && (
+        <div className="nt-detail" aria-live="polite">
+          {detail}
+        </div>
+      )}
       {(far.length > 0 || all) && (
         <p className="nt-far small">
           {far.length > 0 ? (
