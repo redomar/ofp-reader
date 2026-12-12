@@ -220,7 +220,7 @@ src/
 
 ## Limitations
 
-- Built and tested against SimBrief's airline-style (LIDO) OFP layout. Other layouts will only partly fill the structured views; the Source text section still shows everything.
+- Built and tested against SimBrief's airline-style (LIDO) and Lufthansa OFP layouts. The Lufthansa layout prints less (no local or sked times, positions only for some waypoints, no FIR crossings), so those parts stay blank. Other layouts will only partly fill the structured views; the Source text section still shows everything.
 - The TLR's planned-takeoff line prints V-speeds with the hundreds digit dropped (`61` for 161 kt). The reader restores it and shows what was printed.
 - Landing distances in the TLR have no printed unit; they're treated as feet, matching the runway lengths.
 

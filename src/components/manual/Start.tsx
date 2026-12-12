@@ -8,9 +8,9 @@ export function StartSection({ no }: { no: number }) {
     <Section id="m-start" no={no} title="Start here" meta={<span>what it is · the screen</span>}>
       <Topic id="what" title="What OFP Reader does">
         <p>
-          OFP Reader turns a SimBrief operational flight plan (the PDF, in the airline-style LIDO layout) into an interactive briefing. Every part of the OFP
-          gets its own section, in the same order as the PDF. Codes are explained when you hover over them, and the numbers are worked out for you: margins,
-          wind components, landing fuel, how far off plan you are.
+          OFP Reader turns a SimBrief operational flight plan (the PDF, in the airline-style LIDO layout or the Lufthansa layout) into an interactive briefing.
+          Every part of the OFP gets its own section, in the same order as the PDF. Codes are explained when you hover over them, and the numbers are worked out
+          for you: margins, wind components, landing fuel, how far off plan you are.
         </p>
         <p>
           It is built for people who already know roughly what an OFP is. The aim of this manual is to tell you <b>where each piece of information is</b>, both
@@ -169,8 +169,10 @@ export function OpenSection({ no }: { no: number }) {
           <dd>The notes are here but the PDF isn&apos;t (an imported JSON, or cleared browser data). Upload the PDF again; your notes reload with it.</dd>
           <dt>Some sections stay blank</dt>
           <dd>
-            The reader is built for SimBrief&apos;s airline-style (LIDO) layout. Other layouts only partly fill the sections, but{" "}
-            <See to="charts-source">Source text</See> always shows every line of the PDF.
+            The reader is built for SimBrief&apos;s airline-style (LIDO) and Lufthansa layouts. Other layouts only partly fill the sections, but{" "}
+            <See to="charts-source">Source text</See> always shows every line of the PDF. The Lufthansa layout doesn&apos;t print everything LIDO does (local
+            times, sked times, ISA, positions for most waypoints, FIR crossings), so those stay blank, and the route map shows only the part of the route with
+            positions.
           </dd>
         </dl>
       </Topic>
