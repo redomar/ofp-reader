@@ -720,10 +720,11 @@ export function parseNotams(lines: Lines): NotamBulletin {
       startGroup();
       continue;
     }
-    const loc = l.match(/^([A-Z]{4}(?:\/[A-Z0-9]{3})?)\s{3,}(\S.+)$/);
+    // "EGPH/EDI     EDINBURGH" (LIDO), "EGLL /LHR   HEATHROW - DETAILED INFO" (Lufthansa)
+    const loc = l.match(/^([A-Z]{4}(?:\s?\/[A-Z0-9]{3})?)\s{3,}(\S.+)$/);
     if (loc && section && lines[i + 1] && /^-{4,}$/.test(lines[i + 1].trim())) {
-      location = loc[1];
-      locationName = loc[2].trim();
+      location = loc[1].replace(/\s/g, "");
+      locationName = loc[2].replace(/\s+-\s+DETAILED INFO$/, "").trim();
       category = null;
       startGroup();
       continue;
