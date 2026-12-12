@@ -6,6 +6,7 @@ import { Act, Badge, Field, Section, Sub, Tip, V, cx } from "../ui";
 import { G } from "@/lib/ofp/glossary";
 import { fmtDur, fmtHhmm, fmtNum, hhmmToMin } from "@/lib/ofp/format";
 import { fuelEra } from "@/lib/ofp/era";
+import { picExtraAtLanding } from "@/lib/ofp/picExtra";
 import { EraLine } from "../EraLine";
 
 const SEGMENTS: { key: string; match: RegExp; color: string; ink: string; tip: string }[] = [
@@ -36,9 +37,11 @@ export function FuelSection({ no }: { no: number }) {
   const minTof = get(/^MINIMUM T\/OFF/)?.fuel ?? null;
   const altn = get(/^ALTN$/)?.fuel ?? null;
   const finres = get(/^FINRES$/)?.fuel ?? null;
-  const landing = tof != null && trip != null ? tof - trip : null;
   const minLanding = altn != null && finres != null ? altn + finres : null;
   const pic = Number(picExtra) || 0;
+  // PIC extra still on board at touchdown, less the extra burn to carry it.
+  const picLdg = ofp && pic ? picExtraAtLanding(ofp, pic) : 0;
+  const landing = tof != null && trip != null ? tof - trip + picLdg : null;
   const total = block != null ? block + pic : null;
   const ff = ofp?.header.avgFf ?? null;
   const picMin = ff && pic ? Math.round((pic / ff) * 60) : null;
@@ -181,7 +184,11 @@ export function FuelSection({ no }: { no: number }) {
           </Replay>
 
           <div className="fields" style={{ marginTop: 14 }}>
-            <Field label="Landing fuel" tip="Fuel expected on board at touchdown at destination (T/OFF fuel − trip)" sub={unit}>
+            <Field
+              label="Landing fuel"
+              tip="Fuel expected on board at touchdown at destination (T/OFF fuel − trip, plus any PIC extra left after the burn to carry it)"
+              sub={picLdg ? `${unit} · incl. ${fmtNum(picLdg)} PIC extra` : unit}
+            >
               <V v={fmtNum(landing)} w={5} />
             </Field>
             <Field
