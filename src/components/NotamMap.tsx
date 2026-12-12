@@ -3,6 +3,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { outlinePath, ringsPath, useOutlines } from "@/lib/outlines";
 import { shapeExtent, type LatLon, type NotamShape } from "@/lib/ofp/notamGeo";
+import { useAirportCoord } from "@/lib/ofp/era";
+import { sameEnd, useRunways, type Runway } from "@/lib/ofp/runways";
 import { cx } from "./ui";
 
 export interface MapItem {
@@ -16,29 +18,57 @@ export interface MapItem {
 
 const H = 440;
 const MAX_ZOOM = 40;
+/** Extended centrelines run this far out from each runway end: about an ILS's coverage. */
+const CL_NM = 10;
+const FT_NM = 1 / 6076.12;
 
 /**
  * NOTAMs of one airport or FIR on a small map: areas, circles, lines and corridors as drawn
  * shapes, positions as obstacle marks, and positions given from a reference as an arrow from
  * that reference. Pointing at a shape names it and lights its card; the card lights the shape.
+ * An airport's runways are sketched to scale under the NOTAMs, with their extended centrelines
+ * dashed out to 10 NM, so a position reads against the field.
  */
 export function NotamMap({
   items,
   label,
-  airport,
+  icao,
+  airport: given,
+  planned,
   active,
   onActive,
   onPick,
 }: {
   items: MapItem[];
   label: string;
+  /** The aerodrome's ICAO code (null for a FIR), for its runways and position. */
+  icao: string | null;
   /** The airport's own position, when the plan gives it. */
   airport: { icao: string; at: LatLon } | null;
+  /** The planned take-off or landing runway here, e.g. "27R"; its climb-out or approach side is marked. */
+  planned?: { rwy: string; dep: boolean }[];
   active: string | null;
   onActive: (key: string | null) => void;
   onPick: (key: string) => void;
 }) {
   const outlines = useOutlines();
+  const runways = useRunways(icao);
+  const known = useAirportCoord(given ? null : icao);
+  // The plan's own position first, then the airport table's, then the middle of its runways.
+  const airport = useMemo(() => {
+    if (given) return given;
+    if (!icao) return null;
+    if (known) return { icao, at: known };
+    const e = (runways ?? []).flatMap((r) => r.ends);
+    return e.length ? { icao, at: [e.reduce((a, p) => a + p[0], 0) / e.length, e.reduce((a, p) => a + p[1], 0) / e.length] as LatLon } : null;
+  }, [given, icao, known, runways]);
+  // Runways near the airport only (a table entry for a different field of the same code is ignored).
+  const rwys = useMemo(() => {
+    if (!airport) return [];
+    const k = Math.cos((airport.at[0] * Math.PI) / 180);
+    const nm = (p: LatLon) => Math.hypot(p[0] - airport.at[0], (p[1] - airport.at[1]) * k) * 60;
+    return (runways ?? []).filter((r) => r.ends.every((p) => nm(p) < 8));
+  }, [runways, airport]);
   const [zoom, setZoom] = useState(1);
   const [centre, setCentre] = useState<LatLon | null>(null);
   const drag = useRef<{ x: number; y: number; c: LatLon; moved: boolean } | null>(null);
@@ -74,6 +104,7 @@ export function NotamMap({
     const kept = items.filter((it) => !far.includes(it));
     const pts = kept.flatMap((it) => it.shapes.flatMap(shapeExtent));
     if (airport) pts.push(airport.at);
+    for (const r of rwys) pts.push(...r.ends);
     const lats = pts.map((p) => p[0]);
     const lons = pts.map((p) => p[1]);
     let [la0, la1, lo0, lo1] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
@@ -82,7 +113,7 @@ export function NotamMap({
     if (la1 - la0 < minDeg) [la0, la1] = [(la0 + la1) / 2 - minDeg / 2, (la0 + la1) / 2 + minDeg / 2];
     if ((lo1 - lo0) * k < minDeg) [lo0, lo1] = [(lo0 + lo1) / 2 - minDeg / 2 / k, (lo0 + lo1) / 2 + minDeg / 2 / k];
     return { box: { la0, la1, lo0, lo1, k }, far: far.map((it, j) => ({ it, nm: Math.round(d[items.indexOf(it)]) || j })) };
-  }, [items, airport, all]);
+  }, [items, airport, rwys, all]);
 
   // A new airport or filter: back to the whole picture.
   const [framed, setFramed] = useState(box);
@@ -152,6 +183,74 @@ export function NotamMap({
     else if (!centre) setCentre([cLat, cLon]);
   };
 
+  // Runway sketch, in px: the strip to scale (at least 3 px wide), a bar at each displaced
+  // threshold, and each end's extended centreline dashed out to CL_NM with a tick every mile
+  // (longer at 5 and 10) when the miles are far enough apart to tell.
+  const sketch = (r: Runway, i: number) => {
+    const [ax, ay] = xy(r.ends[0]);
+    const [bx, by] = xy(r.ends[1]);
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    const [ux, uy] = [(bx - ax) / len, (by - ay) / len];
+    const [nx, ny] = [-uy, ux];
+    const w = Math.max(4, r.widthFt * FT_NM * nmPx);
+    const out = CL_NM * nmPx;
+    const ends = [
+      { x: ax, y: ay, dx: -ux, dy: -uy, id: r.ids[0], other: r.ids[1], disp: r.displacedFt[0] },
+      { x: bx, y: by, dx: ux, dy: uy, id: r.ids[1], other: r.ids[0], disp: r.displacedFt[1] },
+    ];
+    // The side flown: an arrival comes in over the planned end's own centreline, a departure
+    // climbs out over the far end's.
+    const flown = (e: (typeof ends)[number]) => planned?.find((p) => (p.dep ? sameEnd(e.other, p.rwy) : sameEnd(e.id, p.rwy)));
+    const isPlan = (id: string) => !!planned?.some((p) => sameEnd(id, p.rwy));
+    const f = (v: number) => v.toFixed(1);
+    return (
+      <g key={i} className="nt-rwy">
+        {ends.map((e) => {
+          const plan = flown(e);
+          const ticks = nmPx >= 5 ? Array.from({ length: CL_NM }, (_, j) => j + 1) : [];
+          return (
+            <g key={e.id} className={cx("nt-cl", plan && "plan")}>
+              <line x1={f(e.x)} y1={f(e.y)} x2={f(e.x + e.dx * out)} y2={f(e.y + e.dy * out)} />
+              {ticks.map((m) => {
+                const t = m % 5 ? 3 : 6;
+                const [cx0, cy0] = [e.x + e.dx * m * nmPx, e.y + e.dy * m * nmPx];
+                return <line key={m} className="nt-tick" x1={f(cx0 - nx * t)} y1={f(cy0 - ny * t)} x2={f(cx0 + nx * t)} y2={f(cy0 + ny * t)} />;
+              })}
+              {plan && (
+                <text className="nt-rwy-id plan" x={f(e.x + e.dx * (out * 0.55) + nx * 14)} y={f(e.y + e.dy * (out * 0.55) + ny * 14 + 4)} textAnchor="middle">
+                  {plan.dep ? `Climb-out ${plan.rwy}` : `Approach ${plan.rwy}`}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        <path
+          className="nt-strip"
+          d={`M${f(ax + (nx * w) / 2)} ${f(ay + (ny * w) / 2)} L${f(bx + (nx * w) / 2)} ${f(by + (ny * w) / 2)} L${f(bx - (nx * w) / 2)} ${f(by - (ny * w) / 2)} L${f(ax - (nx * w) / 2)} ${f(ay - (ny * w) / 2)} Z`}
+        />
+        {w >= 5 &&
+          ends
+            .filter((e) => e.disp > 0)
+            .map((e) => {
+              const d = e.disp * FT_NM * nmPx;
+              const [tx, ty] = [e.x - e.dx * d, e.y - e.dy * d];
+              return (
+                <line key={e.id} className="nt-thr" x1={f(tx - (nx * w) / 2)} y1={f(ty - (ny * w) / 2)} x2={f(tx + (nx * w) / 2)} y2={f(ty + (ny * w) / 2)} />
+              );
+            })}
+        {len >= 24 &&
+          ends.map((e) => (
+            <text key={e.id} className={cx("nt-rwy-id", isPlan(e.id) && "plan")} x={f(e.x + e.dx * 13)} y={f(e.y + e.dy * 13 + 4)} textAnchor="middle">
+              {e.id}
+            </text>
+          ))}
+      </g>
+    );
+  };
+  // With the runways drawn big enough to see, the airport's name sits above them, not on a dot.
+  const fieldPx = rwys.length ? Math.max(...rwys.map((r) => Math.hypot(...([0, 1] as const).map((j) => xy(r.ends[0])[j] - xy(r.ends[1])[j])))) : 0;
+  const fieldTop = rwys.length ? Math.min(...rwys.flatMap((r) => r.ends.map((p) => xy(p)[1]))) : 0;
+
   const ordered = [...items].sort((a, b) => Number(a.key === active) - Number(b.key === active));
 
   return (
@@ -162,7 +261,7 @@ export function NotamMap({
         className="chart route-map"
         style={{ height: shownH ?? undefined }}
         role="group"
-        aria-label={`Map of the NOTAMs for ${label} that give a position: ${items.length} item${items.length === 1 ? "" : "s"}. Use the buttons to zoom; drag to move when zoomed in.`}
+        aria-label={`Map of the NOTAMs for ${label} that give a position: ${items.length} item${items.length === 1 ? "" : "s"}.${rwys.length ? ` Runways ${rwys.map((r) => r.ids.join("/")).join(", ")}, with extended centrelines to ${CL_NM} NM.` : ""} Use the buttons to zoom; drag to move when zoomed in.`}
         onDoubleClick={() => zoomBy(1.8)}
         onPointerDown={(e) => {
           if (zoom <= 1 || e.button !== 0) return;
@@ -213,6 +312,7 @@ export function NotamMap({
         ))}
         {borders && <path d={borders} fill="none" stroke="var(--map-border)" strokeWidth={1} strokeDasharray="5 3" />}
         {coast && <path d={coast} fill="none" stroke="var(--map-coast)" strokeWidth={1} />}
+        {rwys.map(sketch)}
 
         {ordered.map((it) => {
           const on = it.key === active;
@@ -282,14 +382,20 @@ export function NotamMap({
           );
         })}
 
-        {airport && (
+        {airport && fieldPx >= 24 ? (
+          <g className="nt-apt">
+            <text x={xy(airport.at)[0]} y={fieldTop - 18} textAnchor="middle">
+              {airport.icao}
+            </text>
+          </g>
+        ) : airport ? (
           <g className="nt-apt">
             <circle cx={xy(airport.at)[0]} cy={xy(airport.at)[1]} r={6} />
             <text x={xy(airport.at)[0] + 9} y={xy(airport.at)[1] + 4}>
               {airport.icao}
             </text>
           </g>
-        )}
+        ) : null}
 
         {ordered.map((it) => {
           const [x, y] = labelAt(it.shapes[0]);

@@ -4,6 +4,8 @@
 //  - coastline and border outlines for the route map, at /geo/outlines-50m.json (see build-geo.mjs)
 //  - airport coordinates (OurAirports, public domain: large and medium airports, ICAO → [lat, lon]),
 //    at /geo/airports.json, from data/airports.json; used to place a fuel en-route alternate
+//  - runway ends (OurAirports, public domain) for the NOTAM map's aerodrome sketch, at
+//    /geo/runways/<first letter>.json, from data/runways (see build-runways.mjs)
 //  - country polygons and names at /geo/countries-50m.json, and the Elevation style's height and
 //    depth bands at /geo/terrain/<lon>_<lat>.json (30° tiles, from data/terrain; see build-terrain.mjs)
 // public/ may not exist in a fresh checkout because everything in it is generated.
@@ -23,3 +25,4 @@ copyFileSync("data/airports.json", "public/geo/airports.json");
 // country fills and names for the route map, and the Elevation style's tiles
 buildCountries("50m");
 cpSync("data/terrain", "public/geo/terrain", { recursive: true });
+cpSync("data/runways", "public/geo/runways", { recursive: true });
