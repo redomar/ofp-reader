@@ -561,7 +561,7 @@ function parseTlr(lines: Lines): Tlr {
     let k = gi + 2;
     while (k < ld.length && !/^-{3,}\s*LANDING DISTANCE/.test(ld[k])) {
       const names = ld[k].trim().split(/\s+/);
-      if (!names.length || !/^\d{2}/.test(names[0])) {
+      if (!names.length || !names.every((n) => /^\d{2}[LRC]?$/.test(n))) {
         k++;
         continue;
       }
@@ -574,8 +574,9 @@ function parseTlr(lines: Lines): Tlr {
         tw: null as string | null,
       }));
       k += 2;
-      while (k < ld.length && /^\s*(\/\s*)?\d+\s+\d/.test(ld[k])) {
-        const m = ld[k].match(/^\s*(\/)?\s*(\d+)\s+(.*)$/);
+      // OAT rows, below zero too ("-07", "/-02" for the planned one).
+      while (k < ld.length && /^\s*(\/\s*)?-?\d+\s+\d/.test(ld[k])) {
+        const m = ld[k].match(/^\s*(\/)?\s*(-?\d+)\s+(.*)$/);
         if (m) {
           const vals = m[3].trim().split(/\s+/);
           group.forEach((g, n) => g.cells.push({ oat: m[2], planned: !!m[1], value: vals[n] ?? "" }));
