@@ -571,6 +571,30 @@ export function NotamManual({ no }: { no: number }) {
         </p>
         <Note>Company NOTAM works the same way, for the airline&apos;s own notices.</Note>
       </Topic>
+      <Topic id="notam-map" title="NOTAMs on a map">
+        <p>
+          An airport or FIR whose NOTAMs give positions has a <Ui>Map · n</Ui> button on its heading (n is how many). It opens a map of them under the heading;
+          one map is open at a time, so opening another closes the first. The pin beside a NOTAM&apos;s number opens the map on that NOTAM.
+        </p>
+        <dl className="man-dl">
+          <dt>Areas and circles</dt>
+          <dd>&ldquo;Area bounded by&rdquo; lists (arcs included) and &ldquo;radius of&rdquo; positions, drawn to scale.</dd>
+          <dt>Lines and corridors</dt>
+          <dd>&ldquo;Between p1 – p2&rdquo; tracks, with their width when the NOTAM gives one (&ldquo;2NM either side&rdquo;).</dd>
+          <dt>Positions</dt>
+          <dd>Cranes, obstacles and other single positions, as triangles.</dd>
+          <dt>Arrows</dt>
+          <dd>
+            A position given from a reference (&ldquo;118 DEG MAG 1916M FM BIRMINGHAM ARP&rdquo;, &ldquo;9.9NM N HAMM DVOR/DME&rdquo;) also gets a dashed arrow
+            from that reference to it. Bearings are drawn as true.
+          </dd>
+        </dl>
+        <p>
+          Colours follow the cards: <b className="man-red">red</b> critical, amber caution, blue the rest. Point at a shape to see its NOTAM and light its card;
+          click it to scroll to the card. Pointing at a card lights its shape. Zoom with the buttons or a double-click, and drag to move. Close in, the map is a
+          plain sheet with a latitude / longitude grid; NOTAMs far from the rest are listed under the map with <Ui>Show all</Ui>.
+        </p>
+      </Topic>
     </Section>
   );
 }
