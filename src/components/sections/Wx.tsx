@@ -77,7 +77,7 @@ export function WxSection({ no }: { no: number }) {
     : null;
 
   return (
-    <Section id="wx" no={no} title="Airport weather" meta={<span>PDF p.{pageOf(ofp?.pages, /\[ Airport WX List \]/) ?? 12}</span>}>
+    <Section id="wx" no={no} title="Airport weather" meta={<span>PDF p.{pageOf(ofp?.pages, /\[ Airport WX List \]|^Weather$/) ?? 12}</span>}>
       <div className="stack small mono" style={{ gap: 2, marginBottom: 10 }}>
         {wx?.header.length ? wx.header.map((h) => <span key={h}>{h}</span>) : <V v={null} w={40} />}
       </div>

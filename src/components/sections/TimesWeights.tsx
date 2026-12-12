@@ -10,8 +10,9 @@ const TIME_ROWS = ["OUT", "OFF", "ON", "IN", "BLOCK TIME"];
 const WEIGHT_ROWS = ["PAX", "BAG/CARGO", "PAYLOAD", "ZFW", "FUEL", "TOW", "STAB TRIM", "LAW"];
 
 function splitZL(v: string | null | undefined) {
-  const m = v?.match(/^(\d{4})Z\/(\d{4})L$/);
-  return m ? { z: m[1], l: m[2] } : null;
+  const m = v?.match(/^(\d{4})Z(?:\/(\d{4})L)?$/);
+  // The Lufthansa layout prints UTC only, so there may be no local time.
+  return m ? { z: m[1], l: m[2] ?? null } : null;
 }
 
 export function TimesWeightsSection({ no }: { no: number }) {
@@ -54,7 +55,7 @@ export function TimesWeightsSection({ no }: { no: number }) {
   const towLimitedByLaw = trip != null && towMax && lawMax ? Math.abs(lawMax + trip / 1000 - towMax) < 0.15 : false;
 
   return (
-    <Section id="times" no={no} title="ATIS, times & weights" meta={<span>PDF p.{pageOf(ofp?.pages, /^\s+TIMES\s*$/) ?? 3}</span>}>
+    <Section id="times" no={no} title="ATIS, times & weights" meta={<span>PDF p.{pageOf(ofp?.pages, /^\s+TIMES\s*$|^OFP\s+\S+\/\d{2}\s/) ?? 3}</span>}>
       <div className="cols" style={{ ["--min" as string]: "300px" }}>
         <div>
           <Sub>
