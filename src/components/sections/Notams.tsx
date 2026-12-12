@@ -248,7 +248,14 @@ export function NotamSection({ no, id, title, which }: { no: number; id: string;
                       <NotamMap
                         items={items}
                         label={`${l.loc} ${l.name ?? ""}`.trim()}
+                        icao={/^[A-Z]{4}$/.test(icao) && !/\bFIR\b|\bUIR\b/.test(l.name ?? "") ? icao : null}
                         airport={at ? { icao, at } : null}
+                        planned={[
+                          ...(ofp?.tlr.takeoff.planned?.APT === icao && ofp.tlr.takeoff.planned.PRWY ? [{ rwy: ofp.tlr.takeoff.planned.PRWY, dep: true }] : []),
+                          ...(ofp?.tlr.landing.planned?.APT === icao && ofp.tlr.landing.planned.PRWY
+                            ? [{ rwy: ofp.tlr.landing.planned.PRWY, dep: false }]
+                            : []),
+                        ]}
                         active={lit}
                         onActive={setLit}
                         onPick={(key) => {

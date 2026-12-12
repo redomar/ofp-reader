@@ -1667,7 +1667,42 @@ details.nt-sec > summary .count {
 }
 /* close in, no coastlines: a plain sheet (land or sea isn't known at this scale) */
 .nt-map .nt-sheet {
-  fill: var(--map-land-2);
+  fill: var(--sheet);
+}
+/* aerodrome sketch: runways to scale, extended centrelines dashed to 10 NM with mile ticks */
+.nt-rwy {
+  pointer-events: none;
+}
+.nt-rwy .nt-strip {
+  fill: var(--ink-2);
+}
+.nt-rwy .nt-thr {
+  stroke: var(--map-halo);
+  stroke-width: 1.5;
+}
+.nt-cl line {
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+}
+.nt-cl .nt-tick {
+  stroke-dasharray: none;
+}
+.nt-cl.plan line {
+  stroke: var(--green);
+  stroke-width: 1.8;
+}
+.nt-rwy-id {
+  font: 600 10.5px var(--font-mono);
+  fill: var(--ink-2);
+  paint-order: stroke;
+  stroke: var(--map-halo);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.nt-rwy-id.plan {
+  fill: var(--green);
+  font-weight: 700;
 }
 .nt-far {
   margin: 0;
