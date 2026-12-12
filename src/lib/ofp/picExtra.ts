@@ -39,3 +39,13 @@ export function picExtraModel(ofp: OFP, extra: number): PicExtraModel {
     tfob: (efob, pbrn) => (efob == null || Number.isNaN(Number(efob)) ? null : Number(efob) + extraAt(pbrn) / 1000),
   };
 }
+
+/**
+ * PIC extra still on board at touchdown (plan units, rounded): the extra loaded less the
+ * extra trip burn of carrying it to destination.
+ */
+export function picExtraAtLanding(ofp: OFP, extra: number): number {
+  if (!extra) return 0;
+  const last = [...ofp.log].reverse().find((p) => p.kind === "wpt" && p.pbrn != null);
+  return Math.round(picExtraModel(ofp, extra).extraAt(last?.pbrn ?? null));
+}
