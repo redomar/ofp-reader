@@ -583,6 +583,12 @@ export function NotamManual({ no }: { no: number }) {
           <dd>&ldquo;Between p1 – p2&rdquo; tracks, with their width when the NOTAM gives one (&ldquo;2NM either side&rdquo;).</dd>
           <dt>Positions</dt>
           <dd>Cranes, obstacles and other single positions, as triangles.</dd>
+          <dt>Runways</dt>
+          <dd>
+            The airport&apos;s runways to scale, with displaced thresholds, and each end&apos;s extended centreline dashed out to 10 NM (about an ILS&apos;s
+            range) with a tick every mile. The planned runway&apos;s approach side (arriving) or climb-out side (departing) is green. Large and medium airports
+            only.
+          </dd>
           <dt>Arrows</dt>
           <dd>
             A position given from a reference (&ldquo;118 DEG MAG 1916M FM BIRMINGHAM ARP&rdquo;, &ldquo;9.9NM N HAMM DVOR/DME&rdquo;) also gets a dashed arrow
@@ -591,8 +597,9 @@ export function NotamManual({ no }: { no: number }) {
         </dl>
         <p>
           Colours follow the cards: <b className="man-red">red</b> critical, amber caution, blue the rest. Point at a shape to see its NOTAM and light its card;
-          click it to scroll to the card. Pointing at a card lights its shape. Zoom with the buttons or a double-click, and drag to move. Close in, the map is a
-          plain sheet with a latitude / longitude grid; NOTAMs far from the rest are listed under the map with <Ui>Show all</Ui>.
+          pointing at a card lights its shape. Click a shape or a card to pick that NOTAM: the others dim (the runways stay), its full text shows under the map
+          with <Ui>Show in list</Ui>, and the map moves to it. Click the empty map or × to let it go. Zoom with the buttons or a double-click, and drag to move.
+          Close in, the map is a plain sheet with a latitude / longitude grid; NOTAMs far from the rest are listed under the map with <Ui>Show all</Ui>.
         </p>
       </Topic>
     </Section>

@@ -15,8 +15,9 @@ All notable changes to OFP Reader. Versions follow [Semantic Versioning](https:/
 - **NOTAM maps:** an airport or FIR whose NOTAMs give positions has a **Map · n** button on its heading; one map is open at a time.
   - Areas (including arcs of a circle), circles, lines and corridors drawn to scale; single positions (cranes, obstacles) as triangles.
   - Positions given as a bearing and distance from a reference (an ARP, a threshold, a navaid, a town) get a dashed arrow from that reference.
-  - Coloured as the cards (critical, caution, other). Point at a shape to see its NOTAM and light its card, click to scroll to it; point at a card to light its shape; the pin on a card opens the map on it.
-  - The airport is marked from the flight log, or from an ARP bearing in its NOTAMs. Close in, a plain sheet with a lat/long grid; NOTAMs far from the rest are listed under the map with **Show all**.
+  - The airport's runways drawn to scale (with displaced thresholds) and their extended centrelines dashed out to 10 NM with a tick every mile, so a NOTAM's position reads against the field. The planned runway's approach (arrival) or climb-out (departure) side is marked in green. Runway ends from [OurAirports](https://ourairports.com/data/) (public domain), for large and medium airports.
+  - Coloured as the cards (critical, caution, other). Point at a shape to see its NOTAM and light its card. Click a shape, or a card, to pick that NOTAM: the others dim (the runways don't), its full text shows under the map with **Show in list**, and the map moves to it if it's out of view. Click the empty map or × to let it go. The pin on a card opens the map on it.
+  - The airport is marked from the flight log, the airport table, or an ARP bearing in its NOTAMs. Close in, a plain sheet with a lat/long grid; NOTAMs far from the rest are listed under the map with **Show all**.
 
 ### Changed
 
