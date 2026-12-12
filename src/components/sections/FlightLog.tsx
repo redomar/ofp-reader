@@ -36,11 +36,15 @@ function prep(log: LogPoint[]): P[] {
     pts[0].alt = 0;
     pts[pts.length - 1].alt = 0;
   }
+  // Levels the log doesn't print (FIR crossings, or "CLB" / "DES" rows in the Lufthansa layout)
+  // are drawn on a straight line by distance between the known levels either side.
+  const known = pts.filter((p) => !Number.isNaN(p.alt));
   for (const p of pts) {
-    if (Number.isNaN(p.alt)) {
-      const prev = [...pts.slice(0, p.i)].reverse().find((q) => !Number.isNaN(q.alt));
-      p.alt = prev?.alt ?? 0;
-    }
+    if (!Number.isNaN(p.alt)) continue;
+    const prev = [...known].reverse().find((q) => q.i < p.i);
+    const next = known.find((q) => q.i > p.i);
+    if (prev && next && next.cum > prev.cum) p.alt = Math.round(prev.alt + ((next.alt - prev.alt) * (p.cum - prev.cum)) / (next.cum - prev.cum));
+    else p.alt = prev?.alt ?? next?.alt ?? 0;
   }
   return pts;
 }
@@ -807,7 +811,11 @@ export function FlightLogSection({ no }: { no: number }) {
   const { ofp } = useOfp();
   const eraInfo = useEra();
   // The route starts in the FIR listed around the departure in the NOTAMs (the log only marks crossings).
-  const depFir = ofp?.notams.groups.find((g) => /AROUND DEPARTURE/i.test(g.section) && /\b(FIR|UIR)\b/.test(g.locationName ?? ""))?.locationName ?? null;
+  // The Lufthansa layout's log has no FIR crossings, so a departure FIR would run the whole route.
+  const depFir =
+    ofp?.layout === "lh" && !ofp.log.some((p) => p.kind === "fir")
+      ? null
+      : (ofp?.notams.groups.find((g) => /AROUND DEPARTURE/i.test(g.section) && /\b(FIR|UIR)\b/.test(g.locationName ?? ""))?.locationName ?? null);
   const [active, setActive] = useState<number | null>(null);
   // nav log row under the pointer / holding focus (for quick fill)
   const [rowHover, setRowHover] = useState<number | null>(null);
@@ -897,7 +905,7 @@ export function FlightLogSection({ no }: { no: number }) {
   const firs = pts.filter((p) => p.kind === "fir");
 
   return (
-    <Section id="log" no={no} title="Flight log" meta={<span>PDF p.{pageOf(ofp?.pages, /^\s+FLIGHT LOG\s*$/) ?? 4}–</span>}>
+    <Section id="log" no={no} title="Flight log" meta={<span>PDF p.{pageOf(ofp?.pages, /^\s+FLIGHT LOG\s*$|^TIME\s+AWY\s+TRK/) ?? 4}–</span>}>
       <div className="row" style={{ marginBottom: 12, gap: 8 }}>
         <Tip tip={G["MOST CRITICAL MORA"]} title="MOST CRITICAL MORA">
           <span className="field-label" style={{ margin: 0 }}>
