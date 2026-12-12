@@ -57,7 +57,11 @@ export function NotamSection({ no, id, title, which }: { no: number; id: string;
   const [onlyRwy, setOnlyRwy] = useState(false);
   // One map open at a time ("section|location"), and the NOTAM lit on it / in the list.
   const [mapAt, setMapAt] = useState<string | null>(null);
+  // `lit` follows the pointer; `sel` is the NOTAM picked (on the map or by its card) and stays
+  // lit, with the others dimmed, until another is picked or it's closed.
   const [lit, setLit] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
+  const shownKey = lit ?? sel;
 
   // Shapes each NOTAM's text gives, worked out once per plan.
   const shapes = useMemo(() => {
@@ -235,6 +239,7 @@ export function NotamSection({ no, id, title, which }: { no: number; id: string;
                             onClick={() => {
                               setMapAt(open ? null : mapKey);
                               setLit(null);
+                              setSel(null);
                             }}
                           >
                             <Tip tip={`${items.length} of these NOTAMs give a position. Show them on a map (one map at a time).`} plain>
@@ -246,6 +251,7 @@ export function NotamSection({ no, id, title, which }: { no: number; id: string;
                     )}
                     {open && (
                       <NotamMap
+                        domId={`nt-map-${id}`}
                         items={items}
                         label={`${l.loc} ${l.name ?? ""}`.trim()}
                         icao={/^[A-Z]{4}$/.test(icao) && !/\bFIR\b|\bUIR\b/.test(l.name ?? "") ? icao : null}
@@ -256,12 +262,37 @@ export function NotamSection({ no, id, title, which }: { no: number; id: string;
                             ? [{ rwy: ofp.tlr.landing.planned.PRWY, dep: false }]
                             : []),
                         ]}
-                        active={lit}
+                        active={shownKey}
+                        focus={sel}
                         onActive={setLit}
-                        onPick={(key) => {
-                          setLit(key);
-                          document.getElementById(`nt-${id}-${key}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-                        }}
+                        onPick={setSel}
+                        detail={(() => {
+                          const n = l.groups.flatMap((g, gi) => g.notams.map((n, k) => ({ n, key: `${n.id}-${gi}-${k}` }))).find((x) => x.key === sel);
+                          if (!n) return null;
+                          return (
+                            <>
+                              <div className="nt-id">
+                                <span>{n.n.id}</span>
+                                {n.n.valid && <span className="small muted">{n.n.valid}</span>}
+                                {n.n.hitsRwy && <Badge tone="mag">Planned RWY</Badge>}
+                                {n.n.sev === "crit" && <Badge tone="red">Critical</Badge>}
+                                <span className="nt-detail-acts">
+                                  <button
+                                    type="button"
+                                    className="linkish"
+                                    onClick={() => document.getElementById(`nt-${id}-${n.key}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                                  >
+                                    Show in list
+                                  </button>
+                                  <button type="button" className="nt-detail-x" aria-label="Close these details" title="Close" onClick={() => setSel(null)}>
+                                    ×
+                                  </button>
+                                </span>
+                              </div>
+                              <div className="nt-body">{highlight(n.n.lines.join("\n"), dq)}</div>
+                            </>
+                          );
+                        })()}
                       />
                     )}
                     {l.groups.map((g, gi) => (
@@ -280,10 +311,22 @@ export function NotamSection({ no, id, title, which }: { no: number; id: string;
                                 <article
                                   key={n.id + k}
                                   id={`nt-${id}-${key}`}
-                                  className={cx("nt", n.sev, open && lit === key && "on")}
+                                  className={cx("nt", n.sev, open && shownKey === key && "on", n.shapes.length > 0 && "placed")}
                                   aria-label={`NOTAM ${n.id}`}
+                                  aria-current={open && sel === key ? "true" : undefined}
                                   onPointerEnter={open && n.shapes.length ? () => setLit(key) : undefined}
                                   onPointerLeave={open && n.shapes.length ? () => setLit(null) : undefined}
+                                  // Clicking a card that gives a position picks it on its map (opening that map);
+                                  // a click that ends a text selection doesn't.
+                                  onClick={
+                                    n.shapes.length
+                                      ? (e) => {
+                                          if ((e.target as HTMLElement).closest("button,a") || window.getSelection()?.toString()) return;
+                                          setMapAt(mapKey);
+                                          setSel(sel === key && open ? null : key);
+                                        }
+                                      : undefined
+                                  }
                                 >
                                   <div className="nt-id">
                                     <span>{n.id}</span>
@@ -295,7 +338,11 @@ export function NotamSection({ no, id, title, which }: { no: number; id: string;
                                         title="Show on the map"
                                         onClick={() => {
                                           setMapAt(mapKey);
-                                          setLit(key);
+                                          setSel(key);
+                                          // the map sits above this location's cards
+                                          requestAnimationFrame(() =>
+                                            document.getElementById(`nt-map-${id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+                                          );
                                         }}
                                       >
                                         <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">
