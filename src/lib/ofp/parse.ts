@@ -29,14 +29,14 @@ const DASHES = /^-{8,}\s*$/;
 
 /* ---------- small helpers ---------- */
 
-const num = (s: string | null | undefined): number | null => {
+export const num = (s: string | null | undefined): number | null => {
   if (s == null) return null;
   const t = s.trim();
   if (!/^[-+]?\d+(\.\d+)?$/.test(t)) return null;
   return Number(t);
 };
 
-const orNull = (s: string | null | undefined): string | null => {
+export const orNull = (s: string | null | undefined): string | null => {
   if (s == null) return null;
   const t = s.trim();
   return t.length ? t : null;
@@ -100,7 +100,7 @@ function splitBy(lines: Lines, re: RegExp): { head: string; body: Lines }[] {
   return out;
 }
 
-const trimBlankEdges = (ls: Lines): Lines => {
+export const trimBlankEdges = (ls: Lines): Lines => {
   let a = 0;
   let b = ls.length;
   while (a < b && !ls[a].trim()) a++;
@@ -108,7 +108,7 @@ const trimBlankEdges = (ls: Lines): Lines => {
   return ls.slice(a, b);
 };
 
-function between(lines: Lines, start: RegExp, end: RegExp | null, include = false): Lines {
+export function between(lines: Lines, start: RegExp, end: RegExp | null, include = false): Lines {
   const i = lines.findIndex((l) => start.test(l));
   if (i < 0) return [];
   const rest = lines.slice(include ? i : i + 1);
@@ -127,7 +127,7 @@ export function coordToDeg(s: string | null): number | null {
 
 /* ---------- page cleanup ---------- */
 
-function cleanPages(pages: { page: number; lines: Lines }[]) {
+export function cleanPages(pages: { page: number; lines: Lines }[]) {
   const titleLine = pages[0]?.lines.slice(0, 3).find((l) => l.trim() && !PAGE_NO.test(l) && !/^\[/.test(l.trim())) ?? "";
   const title = titleLine.replace(/Page\s+\d+\s*$/, "").trim();
   const cleaned = pages.map((p) => {
@@ -467,7 +467,7 @@ const FPL_LABELS: Record<string, string> = {
   "19": "Supplementary information",
 };
 
-function parseFpl(lines: Lines): AtcFpl {
+export function parseFpl(lines: Lines): AtcFpl {
   const body = trimBlankEdges(between(lines, /ICAO FLIGHT PLAN/, null)).filter((l) => !/^-+$/.test(l.trim()));
   const addresses = body.find((l) => /^FF\s/.test(l))?.trim() ?? null;
   const originator = body.find((l) => /^\d{6}\s+\S+$/.test(l.trim()))?.trim() ?? null;
@@ -500,7 +500,7 @@ function kv(head: string, val: string): KeyedRow | null {
   return Object.fromEntries(h.map((k, i) => [k, v[i]]));
 }
 
-function parseTlr(lines: Lines): Tlr {
+export function parseTlr(lines: Lines): Tlr {
   const header = lines.filter((l) => /^(TAKEOFF AND LANDING REPORT|TLR-|A\/C )/.test(l)).map((l) => l.trim());
   const footer = lines.find((l) => /^END TAKEOFF AND LANDING REPORT/.test(l))?.trim() ?? null;
   const toIdx = lines.findIndex((l) => /\/\/\/ TAKEOFF DATA/.test(l));
@@ -561,7 +561,7 @@ function parseTlr(lines: Lines): Tlr {
     let k = gi + 2;
     while (k < ld.length && !/^-{3,}\s*LANDING DISTANCE/.test(ld[k])) {
       const names = ld[k].trim().split(/\s+/);
-      if (!names.length || !/^\d{2}/.test(names[0])) {
+      if (!names.length || !names.every((n) => /^\d{2}[LRC]?$/.test(n))) {
         k++;
         continue;
       }
@@ -574,8 +574,9 @@ function parseTlr(lines: Lines): Tlr {
         tw: null as string | null,
       }));
       k += 2;
-      while (k < ld.length && /^\s*(\/\s*)?\d+\s+\d/.test(ld[k])) {
-        const m = ld[k].match(/^\s*(\/)?\s*(\d+)\s+(.*)$/);
+      // OAT rows, below zero too ("-07", "/-02" for the planned one).
+      while (k < ld.length && /^\s*(\/\s*)?-?\d+\s+\d/.test(ld[k])) {
+        const m = ld[k].match(/^\s*(\/)?\s*(-?\d+)\s+(.*)$/);
         if (m) {
           const vals = m[3].trim().split(/\s+/);
           group.forEach((g, n) => g.cells.push({ oat: m[2], planned: !!m[1], value: vals[n] ?? "" }));
@@ -619,7 +620,7 @@ function parseTlr(lines: Lines): Tlr {
 
 /* ---------- Weather ---------- */
 
-function parseWx(lines: Lines): Wx {
+export function parseWx(lines: Lines): Wx {
   const header: string[] = [];
   const advisories: Wx["advisories"] = [];
   const airports: WxAirport[] = [];
@@ -680,7 +681,7 @@ function parseWx(lines: Lines): Wx {
 
 const NOTAM_ID = /^([A-Z]{1,3}\d{2,4}\/\d{2})(?:\s+VALID:\s*(.+))?\s*$/;
 
-function parseNotams(lines: Lines): NotamBulletin {
+export function parseNotams(lines: Lines): NotamBulletin {
   const header: string[] = [];
   const groups: NotamGroup[] = [];
   let section = "";
@@ -719,10 +720,11 @@ function parseNotams(lines: Lines): NotamBulletin {
       startGroup();
       continue;
     }
-    const loc = l.match(/^([A-Z]{4}(?:\/[A-Z0-9]{3})?)\s{3,}(\S.+)$/);
+    // "EGPH/EDI     EDINBURGH" (LIDO), "EGLL /LHR   HEATHROW - DETAILED INFO" (Lufthansa)
+    const loc = l.match(/^([A-Z]{4}(?:\s?\/[A-Z0-9]{3})?)\s{3,}(\S.+)$/);
     if (loc && section && lines[i + 1] && /^-{4,}$/.test(lines[i + 1].trim())) {
-      location = loc[1];
-      locationName = loc[2].trim();
+      location = loc[1].replace(/\s/g, "");
+      locationName = loc[2].replace(/\s+-\s+DETAILED INFO$/, "").trim();
       category = null;
       startGroup();
       continue;
@@ -795,6 +797,7 @@ export function parseOfp(source: string, pages: { page: number; lines: Lines }[]
 
   return {
     source,
+    layout: "lido",
     pageCount: pages.length,
     pages: cleaned,
     chartPages,

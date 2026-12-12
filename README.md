@@ -209,7 +209,7 @@ src/
     └── pdfCache.ts           per-flight PDF copies in IndexedDB
 ```
 
-**Stack:** Next.js 16 (static export) · React 19 · TypeScript · pdf.js 6 · [flag-icons](https://github.com/lipis/flag-icons) (MIT) for country flags · [Natural Earth](https://www.naturalearthdata.com/) (public domain, via [world-atlas](https://github.com/topojson/world-atlas)) for map outlines. [OurAirports](https://ourairports.com/data/) (public domain) for airport positions. No UI framework; styles are plain CSS with design tokens.
+**Stack:** Next.js 16 (static export) · React 19 · TypeScript · pdf.js 6 · [flag-icons](https://github.com/lipis/flag-icons) (MIT) for country flags · [Natural Earth](https://www.naturalearthdata.com/) (public domain, via [world-atlas](https://github.com/topojson/world-atlas)) for map outlines. [OurAirports](https://ourairports.com/data/) (public domain) for airport positions and runways. No UI framework; styles are plain CSS with design tokens.
 
 ## Accessibility
 
@@ -220,7 +220,7 @@ src/
 
 ## Limitations
 
-- Built and tested against SimBrief's airline-style (LIDO) OFP layout. Other layouts will only partly fill the structured views; the Source text section still shows everything.
+- Built and tested against SimBrief's airline-style (LIDO) and Lufthansa OFP layouts. The Lufthansa layout prints less (no local or sked times, positions only for some waypoints, no FIR crossings), so those parts stay blank. Other layouts will only partly fill the structured views; the Source text section still shows everything.
 - The TLR's planned-takeoff line prints V-speeds with the hundreds digit dropped (`61` for 161 kt). The reader restores it and shows what was printed.
 - Landing distances in the TLR have no printed unit; they're treated as feet, matching the runway lengths.
 

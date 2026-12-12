@@ -87,7 +87,7 @@ export function FplSection({ no }: { no: number }) {
   const vors = (ofp?.log ?? []).filter((p) => p.freq).length;
 
   return (
-    <Section id="fpl" no={no} title="ATC flight plan" meta={<span>ICAO · PDF p.{pageOf(ofp?.pages, /ICAO FLIGHT PLAN/) ?? 8}</span>}>
+    <Section id="fpl" no={no} title="ATC flight plan" meta={<span>ICAO · PDF p.{pageOf(ofp?.pages, /ICAO FLIGHT PLAN|^ATC Flight Plan$/) ?? 8}</span>}>
       <PrintFace
         icon="route"
         title={explain ? "Hide route explanation" : "Explain route & navaids"}

@@ -4,6 +4,30 @@ All notable changes to OFP Reader. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-12
+
+### Added
+
+- **Lufthansa layout:** SimBrief's Lufthansa (non-LIDO) OFP PDFs open in the reader, filling the same sections as a LIDO plan:
+  - Flight summary, times (UTC only: the layout has no local or sked times), weights, planned fuel (block fuel is PLNTOF + taxi), alternates including the INFO alternates, operational impacts and the filed route.
+  - Flight log from the layout's three-line waypoint rows. Positions come from the dispatch waypoint list, which gives them for the cruise points only, so the route map shows that part of the route. Winds from the same list.
+  - ATC flight plan, runway analysis, airport weather and NOTAMs (same format as LIDO); crew alerts as Company NOTAM; the take-off / landing dispatch conditions and RAIM briefing under Additional info.
+- **NOTAM maps:** an airport or FIR whose NOTAMs give positions has a **Map · n** button on its heading; one map is open at a time.
+  - Areas (including arcs of a circle), circles, lines and corridors drawn to scale; single positions (cranes, obstacles) as triangles.
+  - Positions given as a bearing and distance from a reference (an ARP, a threshold, a navaid, a town) get a dashed arrow from that reference.
+  - The airport's runways drawn to scale (with displaced thresholds) and their extended centrelines dashed out to 10 NM with a tick every mile, so a NOTAM's position reads against the field. The planned runway's approach (arrival) or climb-out (departure) side is marked in green. Runway ends from [OurAirports](https://ourairports.com/data/) (public domain), for large and medium airports.
+  - Coloured as the cards (critical, caution, other). Point at a shape to see its NOTAM and light its card. Click a shape, or a card, to pick that NOTAM: the others dim (the runways don't), its full text shows under the map with **Show in list**, and the map moves to it if it's out of view. Click the empty map or × to let it go. The pin on a card opens the map on it.
+  - The airport is marked from the flight log, the airport table, or an ARP bearing in its NOTAMs. Close in, a plain sheet with a lat/long grid; NOTAMs far from the rest are listed under the map with **Show all**.
+
+### Changed
+
+- **PIC extra counts towards the weights and landing fuel.** In the flight summary, TOW adds the PIC extra and LAW adds what is left of it at touchdown (less the extra burn to carry it, from Operational impacts); a note under the weights says so. ZFW has no fuel in it, so it doesn't change. Planned fuel's landing fuel and the Simple page's LAW and landing fuel use the same figure.
+- **Vertical profile:** levels the log doesn't print are drawn on a straight line between the known levels either side.
+
+### Fixed
+
+- **Runway analysis on cold days:** the landing weight grid stopped at the first OAT below zero (-07, /-02) and read the rows after it as runways.
+
 ## [1.15.3] - 2026-10-29
 
 ### Security

@@ -75,7 +75,12 @@ export function RouteSection({ no }: { no: number }) {
   const unit = ofp?.header.unit ?? "KGS";
 
   return (
-    <Section id="route" no={no} title="Alternate, routing & impacts" meta={<span>PDF p.{pageOf(ofp?.pages, /ALTERNATE ROUTE TO/) ?? 2}</span>}>
+    <Section
+      id="route"
+      no={no}
+      title="Alternate, routing & impacts"
+      meta={<span>PDF p.{pageOf(ofp?.pages, /ALTERNATE ROUTE TO|^DESTINATION ALTERNATE INFORMATION/) ?? 2}</span>}
+    >
       <div className="mcdu-btns">
         <McduPrint />
         <AltPrint />

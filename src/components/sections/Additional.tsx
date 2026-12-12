@@ -9,7 +9,7 @@ export function AdditionalSection({ no }: { no: number }) {
   const lines = ofp?.additionalInfo ?? [];
   const brief = lines.map((l) => l.match(/^D\s?I\s?S\s?P\s?A\s?T\s?C\s?H.*?I\s?N\s?F\s?O\s+(\S+)\s+(\S+)/)).find(Boolean);
   return (
-    <Section id="addl" no={no} title="Additional info" meta={<span>PDF p.{pageOf(ofp?.pages, /\[ Additional Info \]/) ?? 9}</span>}>
+    <Section id="addl" no={no} title="Additional info" meta={<span>PDF p.{pageOf(ofp?.pages, /\[ Additional Info \]|^Dispatch Information$/) ?? 9}</span>}>
       {brief ? (
         <div className="fields">
           <div className="field">

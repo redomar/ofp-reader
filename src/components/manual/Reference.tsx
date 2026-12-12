@@ -227,7 +227,7 @@ export function TroubleManual({ no }: { no: number }) {
     [
       "A section is empty",
       <>
-        That part isn&apos;t in this OFP, or the layout differs from the airline-style (LIDO) one the reader is built for.{" "}
+        That part isn&apos;t in this OFP, or the layout differs from the LIDO and Lufthansa ones the reader is built for.{" "}
         <See to="charts-source">Source text</See> still has every line.
       </>,
     ],

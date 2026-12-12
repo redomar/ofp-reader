@@ -1652,6 +1652,215 @@ details.nt-sec > summary .count {
   margin-bottom: 3px;
   flex-wrap: wrap;
 }
+/* NOTAM map: one per airport / FIR, opened from its heading */
+.nt-map-btn {
+  margin-left: auto;
+  font-size: 12px;
+}
+.nt-map {
+  margin: 4px 0 10px;
+  border: 1px solid var(--rule);
+}
+.nt-map .route-map {
+  display: block;
+  width: 100%;
+}
+/* close in, no coastlines: a plain sheet (land or sea isn't known at this scale) */
+.nt-map .nt-sheet {
+  fill: var(--sheet);
+}
+/* aerodrome sketch: runways to scale, extended centrelines dashed to 10 NM with mile ticks */
+.nt-rwy {
+  pointer-events: none;
+}
+.nt-rwy .nt-strip {
+  fill: var(--ink-2);
+}
+.nt-rwy .nt-thr {
+  stroke: var(--map-halo);
+  stroke-width: 1.5;
+}
+.nt-cl line {
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+}
+.nt-cl .nt-tick {
+  stroke-dasharray: none;
+}
+.nt-cl.plan line {
+  stroke: var(--green);
+  stroke-width: 1.8;
+}
+.nt-rwy-id {
+  font: 600 10.5px var(--font-mono);
+  fill: var(--ink-2);
+  paint-order: stroke;
+  stroke: var(--map-halo);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.nt-rwy-id.plan {
+  fill: var(--green);
+  font-weight: 700;
+}
+.nt-far {
+  margin: 0;
+  padding: 6px 10px;
+  border-top: 1px solid var(--rule);
+  background: var(--sheet);
+  color: var(--ink-2);
+}
+.nt-shape {
+  --c: var(--blue);
+  cursor: pointer;
+}
+.nt-shape.warn {
+  --c: var(--amber);
+}
+.nt-shape.crit {
+  --c: var(--red);
+}
+.nt-shape.on {
+  --c: var(--magenta);
+}
+.nt-shape.nt-top {
+  pointer-events: none;
+}
+.nt-shape.dim {
+  opacity: 0.45;
+}
+.nt-shape .nt-area {
+  fill: var(--c);
+  fill-opacity: 0.14;
+  stroke: var(--c);
+  stroke-width: 1.6;
+}
+.nt-shape.on .nt-area {
+  fill-opacity: 0.26;
+  stroke-width: 2.4;
+}
+.nt-shape .nt-line,
+.nt-shape .nt-vec {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.nt-shape .nt-corridor {
+  fill: none;
+  stroke: var(--c);
+  stroke-opacity: 0.16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nt-shape .nt-vec {
+  stroke-dasharray: 5 3;
+}
+.nt-shape .nt-dot,
+.nt-shape .nt-obst {
+  fill: var(--c);
+  stroke: var(--map-halo);
+  stroke-width: 1;
+}
+.nt-shape .nt-ref {
+  fill: var(--map-halo);
+  stroke: var(--c);
+  stroke-width: 1.6;
+}
+.nt-head.info {
+  fill: var(--blue);
+}
+.nt-head.warn {
+  fill: var(--amber);
+}
+.nt-head.crit {
+  fill: var(--red);
+}
+.nt-head.on {
+  fill: var(--magenta);
+}
+.nt-shape .nt-ref-label,
+.nt-label,
+.nt-apt text {
+  font: 600 10.5px var(--font-mono);
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--map-halo);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.nt-shape .nt-ref-label {
+  font-weight: 500;
+  fill: var(--ink-2);
+}
+.nt-label.on {
+  fill: var(--magenta);
+  font-size: 12px;
+}
+.nt-apt circle {
+  fill: var(--map-halo);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.nt-apt text {
+  font-size: 12px;
+}
+/* the picked NOTAM, under its map */
+.nt-detail {
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--rule);
+  background: var(--sheet);
+}
+.nt-detail .nt-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font: 700 12.5px var(--font-mono);
+  color: var(--magenta);
+}
+.nt-detail-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font: 500 12.5px var(--font-sans);
+}
+.nt-detail-x {
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.nt-detail-x:hover,
+.nt-detail-x:focus-visible {
+  color: var(--magenta);
+}
+.nt.placed {
+  cursor: pointer;
+}
+.nt.on {
+  border-color: var(--magenta);
+  box-shadow: 0 0 0 1px var(--magenta);
+}
+.nt-pin {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  padding: 2px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.nt-pin:hover,
+.nt-pin:focus-visible {
+  color: var(--magenta);
+}
 .nt-body {
   font-family: var(--font-mono);
   font-size: 12.5px;
