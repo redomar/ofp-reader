@@ -49,7 +49,7 @@ export function WindsSection({ no }: { no: number }) {
   const coldest = ofp?.winds.flatMap((s) => s.levels.map((l) => ({ ...l, name: s.name }))).sort((a, b) => a.temp - b.temp)[0];
 
   return (
-    <Section id="winds" no={no} title="Wind information" meta={<span>PDF p.{pageOf(ofp?.pages, /WIND INFORMATION/) ?? 7}</span>}>
+    <Section id="winds" no={no} title="Wind information" meta={<span>PDF p.{pageOf(ofp?.pages, /WIND INFORMATION|^WAYPOINT-LIST/) ?? 7}</span>}>
       <p className="small muted" style={{ marginTop: 0 }}>
         Forecast wind and temperature at five levels around each point. Rows highlighted in magenta are the planned level at that point.{" "}
         {strongest && (

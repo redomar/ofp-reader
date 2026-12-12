@@ -3,6 +3,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { itemsToLines, type RawTextItem } from "./lines";
 import { parseOfp } from "./parse";
+import { isLhLayout, parseLhOfp } from "./parseLh";
 import type { OFP } from "./types";
 
 export type Progress = { stage: "cache" | "fetch" | "read" | "parse" | "done"; page?: number; total?: number };
@@ -62,9 +63,9 @@ export async function readOfp(data: ArrayBuffer, source: string, onProgress?: (p
     pages.push({ page: n, lines: itemsToLines(items) });
   }
   onProgress?.({ stage: "parse" });
-  const ofp = parseOfp(source, pages);
+  const ofp = isLhLayout(pages) ? parseLhOfp(source, pages) : parseOfp(source, pages);
   if (!ofp.header.flightNo && !ofp.header.dep) {
-    throw new Error("This PDF does not look like a SimBrief OFP (no [ OFP ] header found). Try the LIDO layout PDF.");
+    throw new Error("This PDF does not look like a SimBrief OFP (no OFP header found). Use the LIDO or Lufthansa layout PDF.");
   }
   onProgress?.({ stage: "done" });
   return { ofp, doc };

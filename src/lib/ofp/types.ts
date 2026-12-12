@@ -222,6 +222,8 @@ export interface NotamBulletin {
 
 export interface OFP {
   source: string;
+  /** SimBrief layout the PDF uses: LIDO, or Lufthansa ("lh"). Plans saved before 1.16 have none (LIDO). */
+  layout?: "lido" | "lh";
   pageCount: number;
   pages: { page: number; lines: string[] }[];
   chartPages: number[];
