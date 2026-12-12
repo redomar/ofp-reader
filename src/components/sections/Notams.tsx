@@ -102,7 +102,13 @@ export function NotamSection({ no, id, title, which }: { no: number; id: string;
       id={id}
       no={no}
       title={title}
-      meta={<span>{ofp ? `${total} items · PDF p.${pageOf(ofp.pages, which === "notams" ? /^\[ NOTAM \]/ : /^\[ Company NOTAM \]/) ?? "?"}` : "—"}</span>}
+      meta={
+        <span>
+          {ofp
+            ? `${total} items · PDF p.${pageOf(ofp.pages, which === "notams" ? /^\[ NOTAM \]|^NOTAM$/ : /^\[ Company NOTAM \]|^Crew Information$/) ?? "?"}`
+            : "—"}
+        </span>
+      }
     >
       {b?.header.length ? (
         <div className="stack small mono" style={{ gap: 2, marginBottom: 12 }}>
