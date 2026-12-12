@@ -12,6 +12,7 @@ import { useSigmets } from "./useSigmets";
 import { adoptFlightParam, mirrorFlightParam, useActiveFlight } from "@/lib/active";
 import { getPdf } from "@/lib/pdfCache";
 import { fmtDur, fmtHhmm, fmtNum, fmtSigned, hhmmToMin, isBlank, signed } from "@/lib/ofp/format";
+import { picExtraAtLanding } from "@/lib/ofp/picExtra";
 import { components } from "@/lib/ofp/metar";
 import { forecastAt, headline, parseReport, type DayTime } from "@/lib/wx/reports";
 import type { KeyedRow, OFP } from "@/lib/ofp/types";
@@ -201,7 +202,9 @@ function Body({ ofp, pic }: { ofp: OFP; pic: number }) {
 
   const extra = (f("EXTRA") ?? 0) + pic;
   const block = (f("BLOCK") ?? 0) + pic;
-  const landing = block - (f("TAXI") ?? 0) - (f("TRIP") ?? 0);
+  // PIC extra at touchdown is what's left after the extra burn to carry it.
+  const picLdg = picExtraAtLanding(ofp, pic);
+  const landing = block - pic + picLdg - (f("TAXI") ?? 0) - (f("TRIP") ?? 0);
   const needed = (f("ALTN") ?? 0) + (f("FINRES") ?? 0);
   const margin = landing - needed;
   // Block fuel as one bar, in the order it's burnt or kept
@@ -403,7 +406,7 @@ function Body({ ofp, pic }: { ofp: OFP; pic: number }) {
       <Card id="weights" title="Weights" aside={`${u} · estimated / max`} i={2}>
         <div className="s-wts">
           {weight("TOW", h.estTow, h.maxTow, pic)}
-          {weight("LAW", h.estLaw, h.maxLaw)}
+          {weight("LAW", h.estLaw, h.maxLaw, picLdg)}
           {weight("ZFW", h.estZfw, h.maxZfw)}
         </div>
       </Card>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useOfp } from "../context";
+import { useField, useOfp } from "../context";
+import { picExtraAtLanding } from "@/lib/ofp/picExtra";
 import { FlightStrip } from "../FlightStrip";
 import { FlapBlank, ReplayFlapCode } from "../FlapCode";
 import { Replay } from "../replay";
@@ -57,9 +58,15 @@ export function SummarySection({ no }: { no: number }) {
   const unit = h?.unit ?? "KGS";
   const kg = unit === "KGS" ? "kg" : "lb";
 
+  // PIC extra loaded in Planned fuel adds to take-off weight, and what's left of it at touchdown
+  // to landing weight. ZFW excludes fuel, so it doesn't change.
+  const [picExtra] = useField("fuel.picExtra", "Planned fuel", "PIC extra fuel");
+  const pic = Number(picExtra) || 0;
+  const picLdg = ofp && pic ? picExtraAtLanding(ofp, pic) : 0;
+  const plus = (v: number | null | undefined, add: number) => (v != null ? v + add : v);
   const wRows = [
-    { k: "TOW", est: h?.estTow, max: h?.maxTow },
-    { k: "LAW", est: h?.estLaw, max: h?.maxLaw },
+    { k: "TOW", est: plus(h?.estTow, pic), max: h?.maxTow },
+    { k: "LAW", est: plus(h?.estLaw, picLdg), max: h?.maxLaw },
     { k: "ZFW", est: h?.estZfw, max: h?.maxZfw },
   ];
 
@@ -253,6 +260,11 @@ export function SummarySection({ no }: { no: number }) {
               </tbody>
             </table>
           </div>
+          {pic > 0 && (
+            <p className="small muted" style={{ margin: "6px 0 0" }}>
+              Includes PIC extra: +{fmtNum(pic)} TOW, +{fmtNum(picLdg)} LAW (after the burn to carry it). ZFW has no fuel in it.
+            </p>
+          )}
           <div className="stack" style={{ marginTop: 10 }}>
             {wRows.map((r) => (
               <Gauge
